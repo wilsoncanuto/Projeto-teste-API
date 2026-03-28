@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+<!-- Configuração básica do documento -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Projeto CEP</title>
+
+<!-- Tailwind para estilização rápida e responsiva -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Biblioteca de partículas para efeito visual de fundo -->
+<script src="https://cdn.jsdelivr.net/npm/tsparticles@2/tsparticles.bundle.min.js"></script>
+
+<style>
+/* Container central padrão baseado no Figma */
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 24px;
+}
+
+/* Espaçamento vertical das seções */
+.section {
+  padding: 80px 0;
+}
+
+/* Animação de entrada (fade + subida) */
+.fade-up {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: 0.8s;
+}
+
+.fade-up.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+</style>
+
+</head>
+
+<body class="bg-white text-gray-900">
+
+<!-- Fundo animado -->
+<div id="tsparticles" class="fixed inset-0 -z-10"></div>
+
+<!-- Root do React -->
+<div id="root"></div>
+
+<!-- React via CDN -->
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+<!-- Babel permite usar JSX direto no HTML -->
+<script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+<script type="text/babel">
+
+/* Hooks do React */
+const { useState, useEffect } = React;
+
+/* Mapeamento de UF para nome completo */
+const estados = {
+AC:"Acre", AL:"Alagoas", AP:"Amapá", AM:"Amazonas",
+BA:"Bahia", CE:"Ceará", DF:"Distrito Federal", ES:"Espírito Santo",
+GO:"Goiás", MA:"Maranhão", MT:"Mato Grosso", MS:"Mato Grosso do Sul",
+MG:"Minas Gerais", PA:"Pará", PB:"Paraíba", PR:"Paraná",
+PE:"Pernambuco", PI:"Piauí", RJ:"Rio de Janeiro", RN:"Rio Grande do Norte",
+RS:"Rio Grande do Sul", RO:"Rondônia", RR:"Roraima", SC:"Santa Catarina",
+SP:"São Paulo", SE:"Sergipe", TO:"Tocantins"
+};
+
+/* COMPONENTE PRINCIPAL */
+function App(){
+
+  // Controle da modal
+  const [modal,setModal] = useState(false);
+
+  // Estados da busca principal
+  const [cep,setCep] = useState("");
+  const [data,setData] = useState(null);
+  const [error,setError] = useState("");
+
+  /* Função que busca dados do CEP */
+  async function buscar(){
+    setError("");
+    setData(null);
+
+    const clean = cep.replace(/\D/g,'');
+
+    // Validação simples
+    if(clean.length !== 8){
+      setError("CEP inválido");
+      return;
+    }
+
+    try{
+      const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
+      const json = await res.json();
+
+      if(json.erro) throw new Error("CEP não encontrado");
+
+      // Salva dados + nome completo do estado
+      setData({
+        ...json,
+        estado: estados[json.uf]
+      });
+
+    }catch(e){
+      setError(e.message);
+    }
+  }
+
+  /* Efeitos visuais ao carregar */
+  useEffect(()=>{
+
+    // Animação scroll
+    const observer = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting){
+          e.target.classList.add("show");
+        }
+      });
+    });
+
+    document.querySelectorAll(".fade-up").forEach(el=>{
+      observer.observe(el);
+    });
+
+    // Partículas de fundo
+    tsParticles.load("tsparticles",{
+      particles:{
+        number:{value:60},
+        color:{value:"#2563eb"},
+        links:{enable:true,color:"#2563eb"},
+        move:{enable:true,speed:1}
+      }
+    });
+
+  },[]);
+
+  return(
+    <div>
+
+      {/* HEADER */}
+      <header className="border-b fade-up">
+        <div className="container flex justify-between items-center py-5">
+
+          <h1 className="font-bold text-xl">
+            Projeto Front-End + API
+          </h1>
+
+          {/* Botão abre modal */}
+          <button onClick={()=>setModal(true)}
+            className="bg-blue-600 text-white px-5 py-2 rounded-lg">
+            Buscar CEP
+          </button>
+
+        </div>
+      </header>
+
+      {/* HERO */}
+      <section className="section text-center fade-up">
+
+        <h2 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+          Busque qualquer CEP do Brasil
+        </h2>
+
+        <p className="text-gray-500 max-w-[600px] mx-auto mb-10">
+          Projeto Front-End com integração à API ViaCEP.
+        </p>
+
+        <button onClick={()=>setModal(true)}
+          className="bg-blue-600 text-white px-8 py-4 rounded-lg text-lg">
+          Testar Agora
+        </button>
+
+      </section>
+
+      {/* FEATURES */}
+      <section className="bg-gray-50 section fade-up">
+
+        <div className="container grid md:grid-cols-3 gap-8">
+
+          <div className="p-8 bg-white rounded-xl shadow hover:shadow-xl transition">
+            <h3 className="font-semibold mb-3 text-lg">⚡ Rápido</h3>
+            <p>Busca instantânea via API.</p>
+          </div>
+
+          <div className="p-8 bg-white rounded-xl shadow hover:shadow-xl transition">
+            <h3 className="font-semibold mb-3 text-lg">🔒 Seguro</h3>
+            <p>Sem armazenamento de dados.</p>
+          </div>
+
+          <div className="p-8 bg-white rounded-xl shadow hover:shadow-xl transition">
+            <h3 className="font-semibold mb-3 text-lg">📱 Responsivo</h3>
+            <p>Funciona em qualquer tela.</p>
+          </div>
+
+        </div>
+
+      </section>
+
+      {/* BUSCA PRINCIPAL */}
+      <section className="section fade-up">
+
+        <div className="container max-w-[600px] text-center">
+
+          <input
+            value={cep}
+            onChange={(e)=>setCep(e.target.value)}
+            placeholder="Digite o CEP"
+            className="w-full border p-4 rounded-lg mb-4 text-center"
+          />
+
+          {error && <p className="text-red-500">{error}</p>}
+
+          <button onClick={buscar}
+            className="w-full bg-green-500 text-white p-4 mb-6 rounded-lg">
+            Buscar
+          </button>
+
+          {/* Resultado */}
+          {data && (
+            <div className="space-y-3">
+              <input value={data.logradouro||""} disabled className="w-full border p-2"/>
+              <input value={data.complemento||""} disabled className="w-full border p-2"/>
+              <input value={data.bairro||""} disabled className="w-full border p-2"/>
+              <input value={data.uf||""} disabled className="w-full border p-2"/>
+              <input value={data.estado||""} disabled className="w-full border p-2"/>
+            </div>
+          )}
+
+        </div>
+
+      </section>
+
+      {/* MODAL */}
+      {modal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4">
+
+          <div className="bg-white p-6 rounded-xl w-full max-w-md shadow-xl">
+
+            <div className="flex justify-between mb-4">
+              <h2 className="font-semibold">Buscar CEP</h2>
+              <button onClick={()=>setModal(false)}>✕</button>
+            </div>
+
+            <ModalContent/>
+
+          </div>
+
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+/* COMPONENTE DA MODAL */
+function ModalContent(){
+
+  const [cep,setCep] = useState("");
+  const [data,setData] = useState(null);
+  const [error,setError] = useState("");
+
+  async function buscar(){
+
+    setError("");
+    setData(null);
+
+    const clean = cep.replace(/\D/g,'');
+
+    if(clean.length !== 8){
+      setError("CEP inválido");
+      return;
+    }
+
+    try{
+      const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
+      const json = await res.json();
+
+      if(json.erro) throw new Error("CEP não encontrado");
+
+      setData({
+        ...json,
+        estado: estados[json.uf]
+      });
+
+    }catch(e){
+      setError(e.message);
+    }
+  }
+
+  return(
+    <div>
+
+      <input
+        value={cep}
+        onChange={(e)=>setCep(e.target.value)}
+        placeholder="Digite o CEP"
+        className="w-full border p-3 mb-2"
+      />
+
+      {error && <p className="text-red-500">{error}</p>}
+
+      <button onClick={buscar}
+        className="w-full bg-blue-500 text-white p-3 mb-4">
+        Buscar
+      </button>
+
+      {data && (
+        <div className="space-y-2">
+          <input value={data.logradouro||""} disabled className="w-full border p-2"/>
+          <input value={data.complemento||""} disabled className="w-full border p-2"/>
+          <input value={data.bairro||""} disabled className="w-full border p-2"/>
+          <input value={data.uf||""} disabled className="w-full border p-2"/>
+          <input value={data.estado||""} disabled className="w-full border p-2"/>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+/* Renderização do React */
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+
+</script>
+
+</body>
+</html>
